@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the repository and the specific commit."
+title: "TRA-KD: Token-Retention-Aware Knowledge Distillation"
+type: software
+authors:
+  - name: "LiuBe-github"
+repository-code: "https://github.com/LiuBe-github/TRA-KD"
+license: Apache-2.0
