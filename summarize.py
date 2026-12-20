@@ -19,6 +19,26 @@ def aggregate_metrics(rows):
     return result
 
 
+def timing_metrics(result):
+    """Use the study's per-scope estimators and retain pooled E2E as a cross-check."""
+    keep = result["e2e"]["token_usage"]["macro_mean_keep_ratio"]
+    if not 0 <= keep <= 1:
+        raise ValueError("Invalid token keep ratio")
+    values = {"keep_percent": 100 * keep}
+    for scope in ("model_only", "backbone_only", "e2e"):
+        data = result[scope]
+        pooled = data["pooled"]["fps"]
+        repeats = [r.get("stats", r)["fps"] for r in data["repeats"]]
+        if len(repeats) != 3 or any(not math.isfinite(x) or x <= 0 for x in repeats + [pooled]):
+            raise ValueError(f"Expected three valid timing repeats for {scope}")
+        if scope == "e2e":
+            values["e2e_pooled_fps"] = pooled
+            values["e2e_fps"] = mean(repeats)
+        else:
+            values[scope + "_fps"] = pooled
+    return values
+
+
 def read_run(path):
     arm = path.parent.parent
     ev = verify.load_json(path)
@@ -61,11 +81,7 @@ def read_run(path):
             or t["protocol"]["checkpoint"]["sha256"] != digest
         ):
             raise ValueError(f"Unverified benchmark {timing}")
-        for scope in ("model_only", "backbone_only", "e2e"):
-            fps = t[scope]["pooled"]["fps"]
-            if not math.isfinite(fps) or fps <= 0:
-                raise ValueError(f"Invalid FPS in {timing}")
-            values[scope + "_fps"] = fps
+        values.update(timing_metrics(t))
     return (ev["dataset_tag"], ev["sparsity_tag"], method), train["seed"], values
 
 

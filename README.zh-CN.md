@@ -65,6 +65,8 @@ python run.py eval --method tra_mask_only --subset 1 --budget 50 --seed 0
 
 如果训练中断，先查看 `train/run.log`，再通过 `--output` 指定新目录重新训练。训练、评测和测速须使用相同的数据、参数和工作路径。可通过 `--svit`、`--coco` 修改路径。
 
+论文测速口径中，模型与骨干使用合并吞吐量，端到端采用三轮 FPS 的算术平均值 `e2e_fps`。同时保留总图像数除以总耗时的 `e2e_pooled_fps` 供对照。`keep_percent` 表示实测宏平均保留率的百分数。
+
 ## 实验范围
 
 | 入口 | 内容 | 训练任务 |

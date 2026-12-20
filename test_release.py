@@ -202,6 +202,22 @@ class Protocol(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify.provenance(train)
 
+    def test_timing_estimators(self):
+        t = {
+            k: dict(pooled={"fps": 12}, repeats=[dict(fps=x) for x in (10, 12, 15)])
+            for k in ("e2e", "model_only", "backbone_only")
+        }
+        t["e2e"]["token_usage"] = {"macro_mean_keep_ratio": 0.5}
+        t["e2e"]["repeats"] = [dict(stats=x) for x in t["e2e"]["repeats"]]
+        values = summarize.timing_metrics(t)
+        self.assertEqual(values["e2e_fps"], 37 / 3)
+        self.assertEqual(values["e2e_pooled_fps"], 12)
+        self.assertEqual(values["model_only_fps"], 12)
+        self.assertEqual(values["keep_percent"], 50)
+        t["e2e"]["repeats"].pop()
+        with self.assertRaises(ValueError):
+            summarize.timing_metrics(t)
+
     def test_aggregation(self):
         def metrics(x):
             return dict.fromkeys(verify.METRICS, x)
